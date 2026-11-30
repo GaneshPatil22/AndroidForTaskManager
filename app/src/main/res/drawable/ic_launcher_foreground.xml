@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A plain "B" on indigo; a real icon comes later. -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M40,34h16c7,0 11,3.5 11,9c0,3.6 -2,6 -5,7.2c4,1 6.5,4 6.5,8.3c0,6.2 -4.5,9.5 -12,9.5H40V34zM47,40v8.5h8c3,0 4.8,-1.5 4.8,-4.2c0,-2.8 -1.8,-4.3 -4.8,-4.3H47zM47,54v8h9c3.2,0 5,-1.5 5,-4c0,-2.6 -1.8,-4 -5,-4H47z" />
+</vector>
