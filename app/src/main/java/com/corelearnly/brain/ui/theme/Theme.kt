@@ -32,24 +32,30 @@ data class BrainPalette(
     val danger: Color, val dangerSoft: Color, val ok: Color, val onFill: Color,
 )
 
+/*
+ * The app's palette is a calmer version of the website's tokens: the same three
+ * meanings, with lower saturation and lower contrast, because a phone is read
+ * up close and often in the dark. Surfaces are never pure white or pure black,
+ * text is never full ink, and accents are muted (DECISIONS 2026-11-30, A8).
+ */
 val LightPalette = BrainPalette(
-    bg = Color(0xFFF7F6F2), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFF1EFE9),
-    ink = Color(0xFF1C1B22), muted = Color(0xFF686673), faint = Color(0xFF9C9AA5),
-    line = Color(0xFFE7E4DC), lineStrong = Color(0xFFCFCBC0),
-    sched = Color(0xFF0B7A69), schedSoft = Color(0xFFE0F1EC), schedInk = Color(0xFF064C41),
-    rank = Color(0xFF4B44D8), rankSoft = Color(0xFFECEBFD), rankInk = Color(0xFF2E2896),
-    proposal = Color(0xFFA85A00), proposalSoft = Color(0xFFFDF1DD), proposalLine = Color(0xFFE9B866),
-    danger = Color(0xFFB93A2B), dangerSoft = Color(0xFFFBE6E2), ok = Color(0xFF2F7D32), onFill = Color.White,
+    bg = Color(0xFFF3F1EC), surface = Color(0xFFFAF9F6), surface2 = Color(0xFFEDEAE3),
+    ink = Color(0xFF34333B), muted = Color(0xFF75737D), faint = Color(0xFFA3A1AA),
+    line = Color(0xFFE5E1D8), lineStrong = Color(0xFFD2CDC2),
+    sched = Color(0xFF3F8C7E), schedSoft = Color(0xFFE2EEE9), schedInk = Color(0xFF2D6359),
+    rank = Color(0xFF6E69B8), rankSoft = Color(0xFFE9E8F4), rankInk = Color(0xFF4A4590),
+    proposal = Color(0xFF9C7034), proposalSoft = Color(0xFFF6EEDF), proposalLine = Color(0xFFDDC294),
+    danger = Color(0xFFAE5E52), dangerSoft = Color(0xFFF5E6E2), ok = Color(0xFF4E8A50), onFill = Color(0xFFFAF9F6),
 )
 
 val DarkPalette = BrainPalette(
-    bg = Color(0xFF111116), surface = Color(0xFF1A1A21), surface2 = Color(0xFF22222B),
-    ink = Color(0xFFEEEDF3), muted = Color(0xFFA3A1B0), faint = Color(0xFF6E6C7A),
-    line = Color(0xFF2A2A33), lineStrong = Color(0xFF3C3B47),
-    sched = Color(0xFF4CCBB4), schedSoft = Color(0xFF15302B), schedInk = Color(0xFF9FE6D8),
-    rank = Color(0xFF9C97FF), rankSoft = Color(0xFF24234A), rankInk = Color(0xFFCFCCFF),
-    proposal = Color(0xFFF2B861), proposalSoft = Color(0xFF33260F), proposalLine = Color(0xFF6E5320),
-    danger = Color(0xFFFF8C7C), dangerSoft = Color(0xFF3A1B17), ok = Color(0xFF7BD17F), onFill = Color(0xFF111116),
+    bg = Color(0xFF18181D), surface = Color(0xFF202026), surface2 = Color(0xFF29292F),
+    ink = Color(0xFFDCDAE2), muted = Color(0xFF9896A2), faint = Color(0xFF6A6874),
+    line = Color(0xFF2E2E35), lineStrong = Color(0xFF3D3C45),
+    sched = Color(0xFF6DB0A3), schedSoft = Color(0xFF1E2E2B), schedInk = Color(0xFFA6D2C8),
+    rank = Color(0xFF9D99D6), rankSoft = Color(0xFF292839), rankInk = Color(0xFFC6C3EA),
+    proposal = Color(0xFFCFA86C), proposalSoft = Color(0xFF2E2719), proposalLine = Color(0xFF5E4C2A),
+    danger = Color(0xFFD99488), dangerSoft = Color(0xFF34201D), ok = Color(0xFF8CBF8E), onFill = Color(0xFF18181D),
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }

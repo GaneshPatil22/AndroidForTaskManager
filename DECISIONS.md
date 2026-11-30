@@ -138,3 +138,20 @@ merged onto A3.
     receiver woken from cold can trust it before DataStore has loaded.
   - The notification permission is asked for the first time a timer runs
     or reminders are turned on.
+
+## 2026-11-30 · A8: the website's icon, a softer palette
+
+- **Launcher icon: the website's mark** (`Website/public/favicon.svg`): two
+  linked rings on ink (#1C1B22). It is redrawn as an adaptive vector, so it
+  stays sharp and works as a themed (monochrome) icon. The sign-in screen
+  uses the same mark.
+- **The app's colours are calmer than the website's** (Ganesh: the website's
+  colours are fine on a screen, too harsh on the phone).
+  - The three meanings stay the same: teal is scheduled, indigo is ranked,
+    dashed amber is Brain's guess.
+  - Accents are less saturated.
+  - Surfaces are off-white, not pure white, in light mode. In dark mode they
+    are dark grey, not near-black.
+  - Text is softened ink, not full black or white.
+  - The Capture button is a tonal button (soft indigo), not a solid fill.
+  - The window background matches, so there's no white flash at launch.

@@ -171,7 +171,7 @@ fun Shell(app: AppContainer, incoming: Incoming?, onIncomingHandled: () -> Unit)
                     onClick = ui.openCapture,
                     icon = { Icon(Icons.Filled.Add, null) },
                     text = { Text("Capture") },
-                    containerColor = Brain.c.rank, contentColor = Brain.c.onFill,
+                    containerColor = Brain.c.rankSoft, contentColor = Brain.c.rankInk,
                 )
             },
             bottomBar = {

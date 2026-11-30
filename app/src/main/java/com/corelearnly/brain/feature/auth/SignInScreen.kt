@@ -54,8 +54,12 @@ fun SignInScreen(auth: AuthManager) {
     val c = Brain.c
     Box(Modifier.fillMaxSize().background(c.bg).systemBarsPadding().imePadding(), contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth().padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(c.rank), contentAlignment = Alignment.Center) {
-                Text("B", color = c.onFill, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            // The website's mark: two linked rings on ink.
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Color(0xFF1C1B22)), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Image(
+                    androidx.compose.ui.res.painterResource(com.corelearnly.brain.R.drawable.ic_launcher_foreground), null,
+                    Modifier.size(88.dp),
+                )
             }
             Text("Brain", style = MaterialTheme.typography.headlineMedium)
             Sub("Dump anything. It organises it, finds what depends on what, and tells you the one thing to do next.")
