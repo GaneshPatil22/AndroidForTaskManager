@@ -51,6 +51,7 @@ class AppContainer(val context: Context) {
     val repo = Repo(brain, queries, scope, planOutbox)
     val planned = PlannedStore(dao, scope)
     val device = DeviceStore(context, scope)
+    val timers = com.corelearnly.brain.data.TimerController(device) { repo.clock.value.today }
 
     private val _foreground = MutableStateFlow(false)
     val foreground: StateFlow<Boolean> = _foreground
