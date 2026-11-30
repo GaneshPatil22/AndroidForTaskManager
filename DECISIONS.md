@@ -82,3 +82,59 @@ first-gate choices on 2026-11-30 ("do yourself"); revisit any of them here.
   quick-adds wait in a Room table until Brain has made the item, then send
   `plannedDay`/`plannedWeek` through the planning outbox, never `dueAt`.
 - **No DI framework**: one `AppContainer` per process.
+
+## 2026-11-30 · A3: shell, sign-in, Today, item sheet, capture
+
+- **Navigation: bottom bar Today · Week · Inbox · More, plus a "Capture"
+  FAB** on every screen. This is the website's mobile layout. Capture is
+  always one tap away (BRIEF §4.2). "More" is a sheet with the website's
+  groups (Plan, Look back, Decide, Captured) and Settings. The Inbox badge
+  counts unsent captures plus suggested links. The More badge is
+  `plan.archived.weekTasks + missed`, with no extra request.
+- **Sheets, not pages, for the item editor, capture, chooser, Plan
+  tomorrow and Plan next week**. These are the website's dialogs; on a
+  phone a bottom sheet keeps the place in the list underneath.
+- **Toasts are Material snackbars**, with Undo where the website has it.
+  A failed write shows the error code's sentence (BRIEF §7) and falls back
+  to the server's message.
+- **The meaning colours are only the website's tokens**: teal (scheduled),
+  indigo (ranked), dashed amber (Brain's guess or proposal). Material's
+  colour scheme is mapped onto them; dynamic colour is off on purpose,
+  because the colours carry meaning.
+- **A carried commitment row is marked on its `originalDay`**. That logic
+  lives in a pure function (`occurrenceRequest`) and is unit-tested,
+  because the brief calls it the easiest thing to get wrong.
+- **Shared text is always one capture**, with `source: share`. Typed text
+  can be split one capture per line. The unsent draft is kept on the
+  device.
+- **Brain's question on Today hides on this device only** (it stays in
+  the Inbox). The website hides each question separately; one switch was
+  simpler here and is undone from Settings.
+
+## 2026-11-30 · A4–A7: the remaining screens
+
+Built in parallel, one step per group, each in its own worktree, then
+merged onto A3.
+
+- **A4, Week and Month.** The Month grid shows commitments as thin teal
+  bars, not names: a cell on a phone is too narrow for text, and the
+  website does the same at narrow widths. Names are in the day sheet. The
+  month's goals band, which sits above the grid on the website, is left out
+  for now.
+- **A5, Goals, Commitments, Review.** Review has a Quarter option, as on the
+  website; it fits within 92 days. Hit rate comes from the server's
+  `hitRate`, never worked out here.
+- **A6, Inbox, Ideas, All items, Archive, Journal.** The filters are chips in
+  a scrolling row. The journal pages back 90 days at a time.
+- **A7, Settings, timers, reminders.**
+  - A running timer is an ongoing notification with a countdown
+    chronometer.
+  - An exact alarm at its end posts "time's up". If exact alarms aren't
+    allowed, it uses an inexact one.
+  - Reminders are built from `/occurrences` for the next 7 days, in the
+    user's timezone, and scheduled as alarms.
+  - Those alarms are rebuilt every day by WorkManager, and after a reboot.
+  - A small copy of the reminder settings lives in SharedPreferences, so a
+    receiver woken from cold can trust it before DataStore has loaded.
+  - The notification permission is asked for the first time a timer runs
+    or reminders are turned on.
