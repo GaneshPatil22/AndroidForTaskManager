@@ -106,7 +106,7 @@ private fun titleFor(route: String?): String = when {
 }
 
 /** A request from outside the app: share sheet text, or a notification's "open capture". */
-data class Incoming(val text: String?, val source: CaptureSource, val nonce: Long = System.nanoTime())
+data class Incoming(val text: String?, val source: CaptureSource, val voice: Boolean = false, val nonce: Long = System.nanoTime())
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -211,7 +211,7 @@ fun Shell(app: AppContainer, incoming: Incoming?, onIncomingHandled: () -> Unit)
         }
 
         itemId?.let { ItemSheet(it) { itemId = null } }
-        capture?.let { CaptureSheet(it.text, it.source) { capture = null } }
+        capture?.let { CaptureSheet(it.text, it.source, autoListen = it.voice) { capture = null } }
         if (timers) TimerSheet { timers = false }
         if (more) MoreSheet(archiveCount, onClose = { more = false })
     }

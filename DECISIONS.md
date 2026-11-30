@@ -155,3 +155,38 @@ merged onto A3.
   - Text is softened ink, not full black or white.
   - The Capture button is a tonal button (soft indigo), not a solid fill.
   - The window background matches, so there's no white flash at launch.
+
+## 2026-11-30 · Phase 2 design, agreed with Ganesh
+
+Ganesh asked for phase 2 to start once phase 1 was on his phone. These
+choices are his (asked and answered), not mine.
+
+- **Talk to add, in three places**: a mic in the capture sheet, a Quick
+  Settings tile, and a launcher shortcut. The widgets' quick-add also has
+  a mic.
+- **Voice is "clean up, then review"**:
+  - Speech becomes text on the phone (Android's on-device recognizer;
+    offline where the phone supports it).
+  - The text is then tidied: filler words dropped, punctuation added, and
+    a spoken list split one task per line.
+  - Tidying uses Gemini Nano through ML Kit's on-device Prompt API where
+    the phone has it, and simple rules otherwise. The model may only tidy:
+    it keeps the speaker's words and language ("kal" stays "kal"), never
+    translates, and never adds meaning.
+  - A model result whose words aren't the speaker's is thrown away for the
+    rules' result.
+  - The phone never sets type, size or due date (BRIEF §2.2). The user sees
+    and can edit the text before it is captured, with `source: voice`.
+- **Widgets** (Jetpack Glance), every one with a "Done" section for what
+  was ticked:
+  1. **This week**: Planned for today, the rest of the week with its age,
+     and the week's done tasks. Its "+" opens a quick-add pop-up (text,
+     day, mic). The day picked is `plannedDay`, never `dueAt`.
+  2. **Habits**: each habit with today's tick box and a row of dots for
+     this month's days.
+  3. **Rituals & payments**: owed (carried, marked on `originalDay`)
+     first, then this month's upcoming ones by date, then done.
+  - Ticking from a widget is a plain request: it needs the network and
+    says so when offline (BRIEF §4.13, no general offline sync).
+  - Widgets refresh when the app changes data, and otherwise every 30
+    minutes.

@@ -82,11 +82,13 @@ class MainActivity : ComponentActivity() {
                 val body = listOfNotNull(subject?.takeIf { it.isNotBlank() && text?.contains(it) != true }, text).joinToString("\n")
                 if (body.isNotBlank()) incoming = Incoming(body, CaptureSource.share)
             }
-            intent.action == ACTION_CAPTURE -> incoming = Incoming(null, CaptureSource.text)
+            intent.action == ACTION_CAPTURE -> incoming = Incoming(null, CaptureSource.text, voice = intent.getBooleanExtra(EXTRA_VOICE, false))
         }
     }
 
     companion object {
         const val ACTION_CAPTURE = "com.corelearnly.brain.CAPTURE"
+        /** Open capture with the mic already listening. */
+        const val EXTRA_VOICE = "voice"
     }
 }

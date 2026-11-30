@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import com.corelearnly.brain.api.models.CaptureSource
 import com.corelearnly.brain.domain.MAX_CAPTURE_CHARS
 import com.corelearnly.brain.domain.Split
+import com.corelearnly.brain.feature.voice.MicButton
+import com.corelearnly.brain.feature.voice.VoiceStatus
+import com.corelearnly.brain.feature.voice.rememberVoice
 import com.corelearnly.brain.ui.LocalUi
 import com.corelearnly.brain.ui.components.Banner
 import com.corelearnly.brain.ui.components.BannerTone
@@ -50,20 +53,27 @@ private fun drafts(ctx: Context) = ctx.getSharedPreferences("brain-capture", Con
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CaptureSheet(initial: String?, source: CaptureSource, onClose: () -> Unit) {
+fun CaptureSheet(initial: String?, source: CaptureSource, autoListen: Boolean = false, onClose: () -> Unit) {
     val ui = LocalUi.current
     val ctx = LocalContext.current
     val shared = source == CaptureSource.share
     var text by remember { mutableStateOf(initial ?: drafts(ctx).getString(DRAFT, "") ?: "") }
     var split by remember { mutableStateOf(!shared) }
     var saving by remember { mutableStateOf(false) }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-
     fun keepDraft(v: String) {
         if (shared) return
         drafts(ctx).edit().apply { if (v.isEmpty()) remove(DRAFT) else putString(DRAFT, v) }.apply()
     }
+    var spoke by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    // Spoken text is added to the box, tidied, for the user to review and edit.
+    val voice = rememberVoice { said ->
+        spoke = true
+        split = true
+        text = listOf(text.trimEnd(), said).filter { it.isNotBlank() }.joinToString("\n")
+        keepDraft(text)
+    }
+    LaunchedEffect(Unit) { if (autoListen) voice.start() else runCatching { focus.requestFocus() } }
 
     val lines = Split.lines(text)
     val splitting = split && Split.canSplit(text)
@@ -80,17 +90,19 @@ fun CaptureSheet(initial: String?, source: CaptureSource, onClose: () -> Unit) {
                 placeholder = { Text("Dump anything. One thought or a whole list:\ncall CA about advance tax kal\nrent 22k on the 4th\nidea: reels on graph algorithms") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 360.dp).focusRequester(focus),
             )
+            VoiceStatus(voice)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (Split.canSplit(text)) {
                     Checkbox(split, { split = it })
                     Text("One capture per line (${lines.size})", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 } else Sub("Saved on this device first, so it works offline.", Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
+                if (!shared) { MicButton(voice); Spacer(Modifier.width(8.dp)) }
                 Button(enabled = parts.isNotEmpty() && !tooLong && !saving, onClick = {
                     saving = true
                     ui.act(onError = { saving = false; ui.say("Couldn’t keep that on this device.") }) {
                         // In order, so captures keep the order they were written in.
-                        for (p in parts) ui.app.captureOutbox.enqueue(p, source)
+                        for (p in parts) ui.app.captureOutbox.enqueue(p, if (spoke && source == CaptureSource.text) CaptureSource.voice else source)
                         ui.app.queued()
                         keepDraft("")
                         text = ""

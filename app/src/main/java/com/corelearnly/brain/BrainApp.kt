@@ -13,5 +13,6 @@ class BrainApp : Application() {
         super.onCreate()
         com.corelearnly.brain.notify.Notify.channels(this)
         container = AppContainer(this)
+        com.corelearnly.brain.feature.voice.Shortcuts.publish(this)
     }
 }
