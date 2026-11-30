@@ -190,3 +190,19 @@ choices are his (asked and answered), not mine.
     says so when offline (BRIEF §4.13, no general offline sync).
   - Widgets refresh when the app changes data, and otherwise every 30
     minutes.
+
+## 2026-11-30 · P3+P4: widgets and the quick-add pop-up
+
+- **Glance widgets: This week, Habits, Rituals & payments.** Each shows its
+  cached data at once and then refreshes. Ticks are plain requests, never
+  queued. A failed tick is put back, and the widget says what went wrong.
+- **Text in the quick-add pop-up is split one capture per line**, each
+  planned to the chosen day. A planned entry follows one capture, so a
+  spoken list sent as a single capture would leave most of it unplanned.
+- **A moved ritual or payment counts as upcoming on its new date.** It is
+  still marked on the day it fell on.
+- **Refresh**: while any widget is placed, the plan, items, commitments
+  and this month's occurrences are watched. Changes are redrawn after
+  800 ms. There is also a 30-minute job and an alarm at the user's
+  midnight. The cost is a few background refetches while a widget is on
+  the home screen.
