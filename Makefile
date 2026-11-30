@@ -1,4 +1,4 @@
-.PHONY: ci test build install run release devices
+.PHONY: ci test build install run release devices spec-sync spec-check
 
 # Everything that must be green before a step is done.
 ci:
@@ -23,3 +23,11 @@ release:
 
 devices:
 	adb devices -l
+
+# Copy the server's spec in, then rebuild to regenerate the client.
+spec-sync:
+	cp ../Server/Sources/API/openapi.yaml api/spec/openapi.yaml
+
+# Fails when the vendored spec is behind the server's.
+spec-check:
+	diff -q ../Server/Sources/API/openapi.yaml api/spec/openapi.yaml

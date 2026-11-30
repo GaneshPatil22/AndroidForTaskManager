@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Brain"
-include(":app")
+include(":app", ":api")

@@ -1,0 +1,3 @@
+# The app builds its own Retrofit and auth; skip the generator's.
+**/infrastructure/ApiClient.kt
+**/auth/**

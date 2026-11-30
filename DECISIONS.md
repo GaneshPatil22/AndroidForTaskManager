@@ -54,3 +54,31 @@ first-gate choices on 2026-11-30 ("do yourself"); revisit any of them here.
 | A3 | Sign-in: Google (Custom Tab) and magic link, session persisted, sign out; `GET /v1/me` shown | signs in on the phone against the live server |
 | A4 | Capture with an outbox: Room + ULID + WorkManager; backoff 500 ms doubling, ±25% jitter, 30 s cap; 400 kept as rejected; 401 pauses; line splitter; share sheet | outbox and splitter tests; a capture from the phone shows on the website |
 | A5 | Today, read-only: `GET /v1/plan` drawn in the server's order (big task, week, ranked, commitments with carried rows apart), last response cached | matches the website's Today for the same account |
+
+## 2026-11-30 · A2: core (API client, auth, outboxes, cache)
+
+- **Kotlin 2.4.21** (was 2.2.10): supabase-kt 3.9 is built with it. Declaring
+  the Kotlin JVM plugin in the root build raises AGP's built-in Kotlin to the
+  same version. **compileSdk 37.1**: Compose BOM 2026.11.01 requires it.
+- **API client generated into `:api`** (openapi-generator 7.14, `kotlin`,
+  `jvm-retrofit2`, kotlinx.serialization, coroutines) from a vendored copy of
+  the spec, `api/spec/openapi.yaml`. `make spec-sync` copies it from
+  `../Server`; `make spec-check` says when it is behind. A copy, not a path
+  into `../Server`, so a server change never breaks this build unannounced.
+  `uuid` maps to `String`, `number` to `Double`; the generator's own
+  `ApiClient` is skipped (the app builds Retrofit itself).
+- **One JSON config** with `explicitNulls = false`: a field the user didn't
+  change is never sent, so no accidental corrections (BRIEF §2.4). Tested.
+- **401 → refresh once (OkHttp Authenticator) → second 401 signs out. 503 and
+  network errors never sign out.** Tested against MockWebServer.
+- **A small query layer** instead of a library: keyed reads with
+  stale-while-revalidate, invalidation by name (the website's react-query
+  keys), retry with backoff on retryable errors, and a disk copy of the main
+  reads so the app opens offline with its last data (BRIEF §4.13).
+- **Outboxes ported from the website** (`outbox/outbox.ts`): one generic
+  engine, three payloads (capture, comment, planning), one Room table keyed by
+  `kind`. In-process sending while the app is open; a unique WorkManager job
+  (network required, exponential retry) sends with the app closed. Planned
+  quick-adds wait in a Room table until Brain has made the item, then send
+  `plannedDay`/`plannedWeek` through the planning outbox, never `dueAt`.
+- **No DI framework**: one `AppContainer` per process.
