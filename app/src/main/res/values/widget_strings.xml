@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_week_description">Planned for today and this week, with what you ticked off.</string>
+    <string name="widget_habits_description">Each habit with today\'s tick box and this month\'s days.</string>
+    <string name="widget_rituals_description">What is still owed, what is coming up this month, and what is done.</string>
+</resources>

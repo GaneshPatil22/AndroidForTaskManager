@@ -69,6 +69,10 @@ class AppContainer(val context: Context) {
         com.corelearnly.brain.notify.ReminderSync.start(this)
         com.corelearnly.brain.notify.ReminderWorker.schedule(context)
 
+        // Home-screen widgets (widget/): while any is placed, redraw them when the plan, items,
+        // commitments or this month's occurrences change; also every 30 min and at midnight.
+        com.corelearnly.brain.widget.WidgetSync.start(this)
+
         // What each outbox's success changes on screen.
         scope.launch { captureOutbox.stored.collect { queries.invalidate("captures") } }
         scope.launch { commentOutbox.stored.collect { queries.invalidate("comments") } }
