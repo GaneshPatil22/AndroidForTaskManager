@@ -51,7 +51,10 @@ class AppContainer(val context: Context) {
     val repo = Repo(brain, queries, scope, planOutbox)
     val planned = PlannedStore(dao, scope)
     val device = DeviceStore(context, scope)
-    val timers = com.corelearnly.brain.data.TimerController(device) { repo.clock.value.today }
+    val timers = com.corelearnly.brain.data.TimerController(device) { repo.clock.value.today }.apply {
+        // A running timer lives in an ongoing notification, with an alarm at its end.
+        onChange = { com.corelearnly.brain.notify.TimerNotifier.sync(context, it) }
+    }
 
     private val _foreground = MutableStateFlow(false)
     val foreground: StateFlow<Boolean> = _foreground
@@ -60,6 +63,11 @@ class AppContainer(val context: Context) {
         repo.startClock()
         repo.startEnrichmentWatcher { _foreground.value && auth.state.value is AuthManager.State.SignedIn }
         planned.startRunner(repo)
+
+        // Timers and reminders on the device (notify/): re-arm on start, follow changes.
+        scope.launch { device.timers.collect { com.corelearnly.brain.notify.TimerNotifier.sync(context, it) } }
+        com.corelearnly.brain.notify.ReminderSync.start(this)
+        com.corelearnly.brain.notify.ReminderWorker.schedule(context)
 
         // What each outbox's success changes on screen.
         scope.launch { captureOutbox.stored.collect { queries.invalidate("captures") } }
