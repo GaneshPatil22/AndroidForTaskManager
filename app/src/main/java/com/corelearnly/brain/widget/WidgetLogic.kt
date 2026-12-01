@@ -131,17 +131,28 @@ data class DueRow(
     val whenText: String,
 )
 
-data class RitualRows(val owed: List<DueRow>, val upcoming: List<DueRow>, val done: List<DueRow>) {
-    val empty get() = owed.isEmpty() && upcoming.isEmpty() && done.isEmpty()
+data class RitualRows(
+    /** Today's, payments first, then rituals. */
+    val today: List<DueRow>,
+    /** The rest of the month: missed (carried) first, then payments by date, then rituals by date. */
+    val all: List<DueRow>,
+    /** This month's done ones, by date. */
+    val done: List<DueRow>,
+) {
+    val empty get() = today.isEmpty() && all.isEmpty() && done.isEmpty()
 }
 
 private val DUES = setOf(CommitmentKind.ritual, CommitmentKind.payment)
 
+/** Payments before rituals; the order within each kind is kept (stable sort). */
+private fun paymentsFirst(rows: List<DueRow>) = rows.sortedBy { if (it.view.commitment.kind == CommitmentKind.payment) 0 else 1 }
+
 /**
- * Owed: the plan's carried rows (an earlier day's, still unresolved), then
- * today's unresolved ones. Upcoming: this month's after today with nothing
- * recorded, by date. Done: this month's done ones, by date. A note ("22k")
- * is the commitment's text, never added up.
+ * Today: today's unresolved ones, payments then rituals. All: the plan's
+ * carried rows (missed: an earlier day's, still unresolved, marked on their
+ * `originalDay`), then this month's later payments by date, then rituals by
+ * date. Done: this month's done ones. Nothing is computed about which days
+ * a commitment falls on; the days are the server's. A note ("22k") is text.
  */
 fun ritualRows(
     plan: Plan?,
@@ -155,22 +166,22 @@ fun ritualRows(
 
     // The plan is today's only once it has been fetched today.
     val todays = plan?.takeIf { it.day == today }
-    val owed = mutableListOf<DueRow>()
+    val missed = mutableListOf<DueRow>()
+    val todayRows = mutableListOf<DueRow>()
     if (todays != null) {
         val views = todays.commitments.filter { it.commitment.kind in DUES }.map { fromScheduled(it, todays.day) }
-        for (v in views.filter { it.carried && st(it) == null }) owed += DueRow(v, lateShort(v.daysLate ?: 0))
-        for (v in views.filter { !it.carried && planOpen(st(it), it.movedTo) }) owed += DueRow(v, "Today")
+        for (v in views.filter { it.carried && st(it) == null }) missed += DueRow(v, lateShort(v.daysLate ?: 0))
+        for (v in views.filter { !it.carried && planOpen(st(it), it.movedTo) }) todayRows += DueRow(v, "Today")
     }
 
     val mine = occurrences.mapNotNull { o -> byId[o.commitmentId]?.takeIf { it.kind in DUES }?.let { c -> OccurrenceView(c, o.day, place(o), o.state, o.movedTo) } }
     // Without today's plan, today's still come from the month's occurrences.
-    if (todays == null) for (v in mine.filter { it.place == today && occOpen(st(it)) }) owed += DueRow(v, "Today")
+    if (todays == null) for (v in mine.filter { it.place == today && occOpen(st(it)) }) todayRows += DueRow(v, "Today")
 
     val month = mine.sortedBy { it.place }
-    val upcoming = month.filter { it.place > today && occOpen(st(it)) }
-        .map { DueRow(it, whenLabel(it.place, today)) }
+    val later = month.filter { it.place > today && occOpen(st(it)) }.map { DueRow(it, whenLabel(it.place, today)) }
     val done = month.filter { st(it) == OccurrenceState.done }.map { DueRow(it.copy(state = OccurrenceState.done), whenLabel(it.place, today)) }
-    return RitualRows(owed, upcoming, done)
+    return RitualRows(paymentsFirst(todayRows), missed + paymentsFirst(later), done)
 }
 
 /** A plan row is still to do: nothing recorded, or moved here from another day (not moved away). */

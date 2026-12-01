@@ -1,5 +1,7 @@
 package com.corelearnly.brain.widget
 
+import com.corelearnly.brain.api.models.CommitmentKind
+
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,17 +70,17 @@ private fun RitualsContent(app: AppContainer) {
                 Message(c, if (failed) "Couldn’t reach Brain." else "Loading…", if (failed) "Tap to try again." else null, refresh(WidgetKind.Rituals))
             else -> {
                 val rows = ritualRows(plan.data, cs.orEmpty(), o.orEmpty(), today, pending)
-                if (rows.empty) Message(c, "Nothing owed or coming up this month.")
+                if (rows.empty) Message(c, "Nothing due this month.")
                 else LazyColumn(GlanceModifier.fillMaxSize()) {
-                    if (rows.owed.isNotEmpty()) {
-                        item(rowId("h", "owed")) { SectionLabel(c, "Owed", c.danger) }
-                        items(rows.owed, { rowId("o", it.view.commitment.id + it.view.day) }) { r ->
-                            DueLine(c, r, checked = false, subColor = if (r.view.carried) c.danger else c.schedInk)
-                        }
+                    if (rows.today.isNotEmpty()) {
+                        item(rowId("h", "today")) { SectionLabel(c, "Today", c.schedInk) }
+                        items(rows.today, { rowId("t", it.view.commitment.id + it.view.day) }) { r -> DueLine(c, r, checked = false, subColor = c.schedInk) }
                     }
-                    if (rows.upcoming.isNotEmpty()) {
-                        item(rowId("h", "upcoming")) { SectionLabel(c, "Upcoming") }
-                        items(rows.upcoming, { rowId("u", it.view.commitment.id + it.view.day) }) { r -> DueLine(c, r, checked = false, subColor = c.muted) }
+                    if (rows.all.isNotEmpty()) {
+                        item(rowId("h", "all")) { SectionLabel(c, "This month") }
+                        items(rows.all, { rowId("a", it.view.commitment.id + it.view.day) }) { r ->
+                            DueLine(c, r, checked = false, subColor = if (r.view.carried) c.danger else c.muted)
+                        }
                     }
                     if (rows.done.isNotEmpty()) {
                         item(rowId("h", "done")) { SectionLabel(c, "Done") }
@@ -97,7 +99,7 @@ private fun DueLine(c: WColors, r: DueRow, checked: Boolean, subColor: androidx.
     TickRow(
         c, r.view.commitment.title, checked,
         tick = tickOccurrence(WidgetKind.Rituals, r.view, done = !checked),
-        sub = listOfNotNull(r.whenText, note).joinToString(" · "),
+        sub = listOfNotNull(if (r.view.commitment.kind == CommitmentKind.payment) "Payment" else "Ritual", r.whenText, note).joinToString(" · "),
         subColor = subColor,
     )
 }

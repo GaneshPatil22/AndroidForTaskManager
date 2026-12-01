@@ -149,17 +149,17 @@ class WidgetLogicTest {
 
     // ---------- Rituals & payments ----------
 
-    @Test fun owedCarriedRowsAreMarkedOnTheirOriginalDayNeverToday() {
+    @Test fun missedRowsAreMarkedOnTheirOriginalDayNeverToday() {
         val rent = commitment("RENT", CommitmentKind.payment, note = "22k")
         val p = plan(commitments = listOf(ScheduledCommitment(rent, originalDay = "2026-11-28", daysLate = 4)))
         val rows = ritualRows(p, listOf(rent), emptyList(), today)
-        val r = rows.owed.single()
+        val r = rows.all.single()
         assertEquals("4 days late", r.whenText)
         assertEquals("2026-11-28", occurrenceRequest(r.view, OccurrenceState.done).day)
         assertEquals("22k", r.view.commitment.note) // shown as written, never added up
     }
 
-    @Test fun owedIsCarriedThenTodaysUnresolved() {
+    @Test fun todayHoldsTodaysUnresolvedAndMissedLeadsTheMonth() {
         val rent = commitment("RENT", CommitmentKind.payment)
         val review = commitment("REV", CommitmentKind.ritual)
         val gym = commitment("GYM", CommitmentKind.habit)
@@ -175,19 +175,20 @@ class WidgetLogicTest {
             ),
         )
         val rows = ritualRows(p, listOf(rent, review, gym, doneOne, away), emptyList(), today)
-        assertEquals(listOf("RENT", "REV"), rows.owed.map { it.view.commitment.id })
-        assertEquals("Today", rows.owed[1].whenText)
-        assertEquals(today, occurrenceRequest(rows.owed[1].view, OccurrenceState.done).day)
+        assertEquals(listOf("REV"), rows.today.map { it.view.commitment.id })
+        assertEquals("Today", rows.today[0].whenText)
+        assertEquals(today, occurrenceRequest(rows.today[0].view, OccurrenceState.done).day)
+        assertEquals(listOf("RENT"), rows.all.map { it.view.commitment.id })
     }
 
-    @Test fun aMovedInRowIsOwedAndMarkedOnTheDayItCameFrom() {
+    @Test fun aMovedInRowIsTodaysAndMarkedOnTheDayItCameFrom() {
         val rev = commitment("REV", CommitmentKind.ritual)
         val p = plan(commitments = listOf(ScheduledCommitment(rev, movedFrom = "2026-11-30", state = OccurrenceState.moved)))
-        val r = ritualRows(p, listOf(rev), emptyList(), today).owed.single()
+        val r = ritualRows(p, listOf(rev), emptyList(), today).today.single()
         assertEquals("2026-11-30", occurrenceRequest(r.view, OccurrenceState.done).day)
     }
 
-    @Test fun upcomingIsAfterTodayWithNothingRecordedByDateAndDoneIsThisMonths() {
+    @Test fun theMonthIsPaymentsByDateThenRitualsByDateAndDoneIsThisMonths() {
         val a = commitment("A", CommitmentKind.payment, note = "1.2k")
         val b = commitment("B", CommitmentKind.ritual)
         val h = commitment("H", CommitmentKind.habit)
@@ -201,11 +202,11 @@ class WidgetLogicTest {
             Occurrence("B", today), // today's: from the plan, not upcoming
         )
         val rows = ritualRows(plan(), listOf(a, b, h), occ, today)
-        assertEquals(listOf("2026-12-05", "2026-12-14", "2026-12-20"), rows.upcoming.map { it.view.place })
-        assertEquals(listOf("B", "B", "A"), rows.upcoming.map { it.view.commitment.id })
-        assertEquals("Sat 5 Dec", rows.upcoming.first().whenText)
+        assertEquals(listOf("A", "B", "B"), rows.all.map { it.view.commitment.id })
+        assertEquals(listOf("2026-12-20", "2026-12-05", "2026-12-14"), rows.all.map { it.view.place })
+        assertEquals("Sat 5 Dec", rows.all[1].whenText)
         // A moved one is still marked on the day it fell on.
-        assertEquals("2026-12-12", occurrenceRequest(rows.upcoming[1].view, OccurrenceState.done).day)
+        assertEquals("2026-12-12", occurrenceRequest(rows.all[2].view, OccurrenceState.done).day)
         assertEquals(listOf("A"), rows.done.map { it.view.commitment.id })
         assertEquals("2026-12-01", rows.done.single().view.day)
     }
@@ -214,15 +215,34 @@ class WidgetLogicTest {
         val b = commitment("B", CommitmentKind.ritual)
         val stale = plan(day = "2026-12-01", commitments = listOf(ScheduledCommitment(b)))
         val rows = ritualRows(stale, listOf(b), listOf(Occurrence("B", today)), today)
-        assertEquals(listOf(today), rows.owed.map { it.view.day })
+        assertEquals(listOf(today), rows.today.map { it.view.day })
     }
 
-    @Test fun aPendingTickLeavesOwedAndShowsInDone() {
+    @Test fun aPendingTickLeavesTodayAndShowsInDone() {
         val b = commitment("B", CommitmentKind.ritual)
         val occ = listOf(Occurrence("B", today))
         val rows = ritualRows(plan(commitments = listOf(ScheduledCommitment(b))), listOf(b), occ, today, mapOf(OccKey("B", today) to OccurrenceState.done))
-        assertTrue(rows.owed.isEmpty())
+        assertTrue(rows.today.isEmpty())
         assertEquals(listOf("B"), rows.done.map { it.view.commitment.id })
+    }
+
+    @Test fun todayIsPaymentsThenRitualsAndMissedComeFirstInTheMonth() {
+        val review = commitment("REV", CommitmentKind.ritual)
+        val rent = commitment("RENT", CommitmentKind.payment)
+        val emi = commitment("EMI", CommitmentKind.payment)
+        val sip = commitment("SIP", CommitmentKind.payment)
+        val p = plan(
+            commitments = listOf(
+                ScheduledCommitment(review),
+                ScheduledCommitment(rent),
+                ScheduledCommitment(emi, originalDay = "2026-11-25", daysLate = 7),
+            ),
+        )
+        val occ = listOf(Occurrence("REV", "2026-12-06"), Occurrence("SIP", "2026-12-10"))
+        val rows = ritualRows(p, listOf(review, rent, emi, sip), occ, today)
+        assertEquals(listOf("RENT", "REV"), rows.today.map { it.view.commitment.id })
+        assertEquals(listOf("EMI", "SIP", "REV"), rows.all.map { it.view.commitment.id })
+        assertEquals("7 days late", rows.all.first().whenText)
     }
 
     // ---------- shared, quick add ----------

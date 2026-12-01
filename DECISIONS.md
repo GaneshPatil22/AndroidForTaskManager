@@ -230,3 +230,15 @@ choices are his (asked and answered), not mine.
 - **Widget text is a step larger** (rows 17sp, secondary lines 14sp,
   headings 18sp), with bigger tick boxes, buttons and habit dots, and more
   room between rows. The habit dots still wrap to the widget's width.
+
+## 2026-12-01 · Rituals & payments widget: Today, then This month
+
+At Ganesh's request:
+- **Today:** today's unresolved items, payments first, then rituals.
+- **This month:** missed ones first (carried, "4 days late", marked on
+  their `originalDay`), then the rest of the month's payments by date,
+  then rituals by date. Each row says "Payment" or "Ritual".
+- **Done:** a small Done section stays at the bottom, so ticked ones still
+  "go to done" as asked when the widgets were designed.
+- Within a kind, the order is the server's. The widget only groups by kind;
+  it never re-ranks.
