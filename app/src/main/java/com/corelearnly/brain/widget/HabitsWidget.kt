@@ -81,8 +81,8 @@ private fun HabitsContent(app: AppContainer) {
             o == null || cs == null -> Message(c, if (failed) "Couldn’t reach Brain." else "Loading…", if (failed) "Tap to try again." else null, refresh(WidgetKind.Habits))
             else -> {
                 val rows = habitRows(cs, o, today, from, through, pending)
-                // Tick box (32) + gap (4) + the frame's padding (24); each dot takes 8dp.
-                val perLine = ((LocalSize.current.width.value - 60f) / 8f).toInt().coerceAtLeast(7)
+                // Tick box (40) + gap (8) + the frame's padding (28); each dot takes 12dp.
+                val perLine = ((LocalSize.current.width.value - 76f) / 12f).toInt().coerceAtLeast(7)
                 if (rows.empty) Message(c, "No habits this month.", "Add one under Commitments in the app.")
                 else LazyColumn(GlanceModifier.fillMaxSize()) {
                     if (rows.open.isNotEmpty()) {
@@ -131,5 +131,5 @@ private fun DotImage(c: WColors, d: Dot) {
         Dot.Today -> R.drawable.widget_ring_today to c.sched
         Dot.Future -> R.drawable.widget_dot to c.line
     }
-    Image(ImageProvider(res), contentDescription = null, modifier = GlanceModifier.size(8.dp).padding(1.dp), colorFilter = ColorFilter.tint(color))
+    Image(ImageProvider(res), contentDescription = null, modifier = GlanceModifier.size(12.dp).padding(1.5.dp), colorFilter = ColorFilter.tint(color))
 }

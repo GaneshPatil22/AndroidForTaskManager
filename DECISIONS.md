@@ -206,3 +206,27 @@ choices are his (asked and answered), not mine.
   800 ms. There is also a 30-minute job and an alarm at the user's
   midnight. The cost is a few background refetches while a widget is on
   the home screen.
+
+## 2026-12-01 · Fix: the app kept signing out; bigger widget text
+
+- **Signing out was too eager.** Three causes, all fixed:
+  1. On a cold start (widgets, reminder sync, background sending), requests
+     went out before Supabase had loaded the saved session. They carried
+     no token, got 401, and the refresh that followed found no session.
+     **Every request now waits for the session to load** (`awaitInitialization`).
+  2. When a token expired, several requests got 401 at once and each
+     refreshed. Supabase rotates refresh tokens, so the second refresh
+     spent a used token and ended the session. **Refreshes now run one at
+     a time.** A request whose token another request already replaced just
+     retries with the new one.
+  3. Any failed refresh signed out, even a network failure. **Now only
+     Supabase refusing the refresh token (`AuthRestException`) signs out.**
+     A network failure, a request sent without a token, or a second 401
+     after a fresh token just fails the call.
+  - This narrows BRIEF §3's "if that fails, sign out" to "if Supabase says
+    the session is over". It is tested against MockWebServer.
+  - A 401 that paused the outboxes is resumed whenever the app comes to
+    the foreground signed in.
+- **Widget text is a step larger** (rows 17sp, secondary lines 14sp,
+  headings 18sp), with bigger tick boxes, buttons and habit dots, and more
+  room between rows. The habit dots still wrap to the widget's width.

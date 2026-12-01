@@ -109,6 +109,8 @@ class AppContainer(val context: Context) {
             override fun onStart(owner: LifecycleOwner) {
                 _foreground.value = true
                 queries.refreshObserved()
+                // A 401 paused the outboxes; signed in again (or still), carry on.
+                if (auth.state.value is AuthManager.State.SignedIn) outboxes.forEach { if (it.paused) it.resume() }
             }
             override fun onStop(owner: LifecycleOwner) {
                 _foreground.value = false

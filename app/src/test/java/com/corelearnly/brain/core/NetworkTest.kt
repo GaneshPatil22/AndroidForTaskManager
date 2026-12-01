@@ -14,12 +14,13 @@ import org.junit.Test
 
 class NetworkTest {
     private lateinit var server: MockWebServer
-    private var token = "old"
+    private var token: String? = "old"
     private var refreshes = 0
     private var signedOut = false
+    private var refreshResult: Refresh = Refresh.Fresh("new")
     private val tokens = object : TokenSource {
         override suspend fun token() = token
-        override suspend fun refresh(): String? { refreshes++; token = "new"; return token }
+        override suspend fun refresh(failed: String): Refresh { refreshes++; (refreshResult as? Refresh.Fresh)?.let { token = it.token }; return refreshResult }
         override fun unauthorized() { signedOut = true }
     }
 
@@ -39,12 +40,36 @@ class NetworkTest {
         assertEquals(false, signedOut)
     }
 
-    @Test fun aSecond401SignsOut() = runTest {
-        repeat(2) { server.enqueue(MockResponse.Builder().code(401).body("""{"code":"unauthorized","message":"x"}""").build()) }
+    @Test fun aDeadRefreshTokenSignsOut() = runTest {
+        refreshResult = Refresh.Gone
+        server.enqueue(MockResponse.Builder().code(401).body("""{"code":"unauthorized","message":"x"}""").build())
         try { brain().call { getMe() }; fail() } catch (e: ApiError) {
             assertEquals(ApiError.Kind.Unauthorized, e.kind)
         }
         assertTrue(signedOut)
+    }
+
+    @Test fun aSecond401WithAFreshTokenDoesNotSignOut() = runTest {
+        repeat(2) { server.enqueue(MockResponse.Builder().code(401).body("""{"code":"unauthorized","message":"x"}""").build()) }
+        try { brain().call { getMe() }; fail() } catch (e: ApiError) {
+            assertEquals(ApiError.Kind.Unauthorized, e.kind)
+        }
+        assertEquals(false, signedOut)
+    }
+
+    @Test fun aRefreshThatFailsOnTheNetworkDoesNotSignOut() = runTest {
+        refreshResult = Refresh.Unavailable
+        server.enqueue(MockResponse.Builder().code(401).body("""{"code":"unauthorized","message":"x"}""").build())
+        runCatching { brain().call { getMe() } }
+        assertEquals(false, signedOut)
+    }
+
+    @Test fun aRequestWithoutATokenNeverTriesToRefresh() = runTest {
+        token = null
+        server.enqueue(MockResponse.Builder().code(401).body("""{"code":"unauthorized","message":"x"}""").build())
+        runCatching { brain().call { getMe() } }
+        assertEquals(0, refreshes)
+        assertEquals(false, signedOut)
     }
 
     @Test fun a503NeverSignsOut() = runTest {

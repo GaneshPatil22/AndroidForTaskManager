@@ -29,12 +29,23 @@ val BrainJson = Json {
     coerceInputValues = true
 }
 
+/** What a refresh after a 401 came to. */
+sealed interface Refresh {
+    /** A token to retry with (fresh, or one another request already refreshed). */
+    data class Fresh(val token: String) : Refresh
+    /** Supabase refused the refresh token itself: the session is over. */
+    data object Gone : Refresh
+    /** Couldn't refresh right now (network, Supabase down): try again later, stay signed in. */
+    data object Unavailable : Refresh
+}
+
 /** Where requests get their Supabase access token. */
 interface TokenSource {
+    /** The current token, after the saved session has loaded. Null when signed out. */
     suspend fun token(): String?
-    /** Refresh once after a 401. Null when it could not. */
-    suspend fun refresh(): String?
-    /** The refreshed token was refused too: sign out. */
+    /** Refresh after a 401 on `failed`. Must be safe to call from many requests at once. */
+    suspend fun refresh(failed: String): Refresh
+    /** The session is over: sign out. */
     fun unauthorized()
 }
 
@@ -64,19 +75,21 @@ private class BearerInterceptor(private val tokens: TokenSource) : Interceptor {
     }
 }
 
-/** 401: refresh the token once and retry; a second 401 signs out. 503 never does. */
+/**
+ * 401: refresh once and retry. Sign out only when Supabase says the refresh
+ * token is dead. A request sent without a token, a second 401 with a fresh
+ * token, or a refresh that failed on the network never signs out (the call
+ * just fails; 503 rule). See DECISIONS 2026-12-01.
+ */
 private class RefreshOnce(private val tokens: TokenSource) : Authenticator {
     override fun authenticate(route: Route?, response: Response): Request? {
-        if (response.priorResponse != null) {
-            tokens.unauthorized()
-            return null
+        val sent = response.request.header("Authorization")?.removePrefix("Bearer ") ?: return null
+        if (response.priorResponse != null) return null
+        return when (val r = runBlocking { runCatching { tokens.refresh(sent) }.getOrDefault(Refresh.Unavailable) }) {
+            is Refresh.Fresh -> response.request.newBuilder().header("Authorization", "Bearer ${r.token}").build()
+            Refresh.Gone -> { tokens.unauthorized(); null }
+            Refresh.Unavailable -> null
         }
-        val fresh = runBlocking { runCatching { tokens.refresh() }.getOrNull() }
-        if (fresh == null) {
-            tokens.unauthorized()
-            return null
-        }
-        return response.request.newBuilder().header("Authorization", "Bearer $fresh").build()
     }
 }
 

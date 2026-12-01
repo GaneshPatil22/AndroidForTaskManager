@@ -112,13 +112,13 @@ fun WidgetFrame(
 ) {
     Column(
         GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(20.dp)
-            .rounded(c.bg, R.drawable.widget_round).padding(horizontal = 12.dp, vertical = 10.dp),
+            .rounded(c.bg, R.drawable.widget_round).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight().clickable(openApp)) {
-                Text(title, style = TextStyle(color = c.schedInk, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Text(title, style = TextStyle(color = c.schedInk, fontSize = 18.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                 if (status != null) {
-                    Text(status, style = TextStyle(color = c.muted, fontSize = 11.sp), maxLines = 1, modifier = GlanceModifier.clickable(refresh(kind)))
+                    Text(status, style = TextStyle(color = c.muted, fontSize = 13.sp), maxLines = 1, modifier = GlanceModifier.clickable(refresh(kind)))
                 }
             }
             if (adds != null) {
@@ -130,7 +130,7 @@ fun WidgetFrame(
         if (problem != null) {
             Text(
                 problem,
-                style = TextStyle(color = c.danger, fontSize = 12.sp),
+                style = TextStyle(color = c.danger, fontSize = 14.sp),
                 maxLines = 2,
                 modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp).rounded(c.dangerSoft).padding(horizontal = 8.dp, vertical = 4.dp)
                     .clickable(refresh(kind)),
@@ -143,8 +143,8 @@ fun WidgetFrame(
 
 @Composable
 private fun IconButton(c: WColors, icon: Int, label: String, action: Action) {
-    Box(GlanceModifier.size(32.dp).rounded(c.schedSoft).clickable(action), contentAlignment = Alignment.Center) {
-        Image(ImageProvider(icon), contentDescription = label, modifier = GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(c.schedInk))
+    Box(GlanceModifier.size(42.dp).rounded(c.schedSoft).clickable(action), contentAlignment = Alignment.Center) {
+        Image(ImageProvider(icon), contentDescription = label, modifier = GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(c.schedInk))
     }
 }
 
@@ -153,8 +153,8 @@ private fun IconButton(c: WColors, icon: Int, label: String, action: Action) {
 fun SectionLabel(c: WColors, text: String, color: ColorProvider = c.muted) {
     Text(
         text.uppercase(),
-        style = TextStyle(color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold),
-        modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+        style = TextStyle(color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+        modifier = GlanceModifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
     )
 }
 
@@ -162,14 +162,14 @@ fun SectionLabel(c: WColors, text: String, color: ColorProvider = c.muted) {
 @Composable
 fun TickBox(c: WColors, checked: Boolean, action: Action?) {
     if (action == null) {
-        Spacer(GlanceModifier.size(32.dp))
+        Spacer(GlanceModifier.size(40.dp))
         return
     }
-    Box(GlanceModifier.size(32.dp).clickable(action), contentAlignment = Alignment.Center) {
+    Box(GlanceModifier.size(40.dp).clickable(action), contentAlignment = Alignment.Center) {
         Image(
             ImageProvider(if (checked) R.drawable.widget_box_checked else R.drawable.widget_box),
             contentDescription = if (checked) "Done. Tap to undo" else "Mark done",
-            modifier = GlanceModifier.size(20.dp),
+            modifier = GlanceModifier.size(26.dp),
             colorFilter = ColorFilter.tint(c.sched),
         )
     }
@@ -186,19 +186,19 @@ fun TickRow(
     subColor: ColorProvider = c.muted,
     extra: (@Composable () -> Unit)? = null,
 ) {
-    Row(GlanceModifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         TickBox(c, checked, tick)
-        Spacer(GlanceModifier.width(4.dp))
+        Spacer(GlanceModifier.width(8.dp))
         Column(GlanceModifier.defaultWeight().clickable(openApp)) {
             Text(
                 title,
                 style = TextStyle(
-                    color = if (checked) c.muted else c.ink, fontSize = 14.sp,
+                    color = if (checked) c.muted else c.ink, fontSize = 17.sp,
                     textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
                 ),
                 maxLines = 2,
             )
-            if (sub != null) Text(sub, style = TextStyle(color = subColor, fontSize = 11.sp), maxLines = 1)
+            if (sub != null) Text(sub, style = TextStyle(color = subColor, fontSize = 14.sp), maxLines = 1, modifier = GlanceModifier.padding(top = 1.dp))
             extra?.invoke()
         }
     }
@@ -212,8 +212,8 @@ fun Message(c: WColors, text: String, sub: String? = null, action: Action? = nul
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text, style = TextStyle(color = c.muted, fontSize = 13.sp))
-        if (sub != null) Text(sub, style = TextStyle(color = c.faint, fontSize = 11.sp), modifier = GlanceModifier.padding(top = 2.dp))
+        Text(text, style = TextStyle(color = c.muted, fontSize = 16.sp))
+        if (sub != null) Text(sub, style = TextStyle(color = c.faint, fontSize = 14.sp), modifier = GlanceModifier.padding(top = 2.dp))
     }
 }
 
@@ -221,8 +221,8 @@ fun Message(c: WColors, text: String, sub: String? = null, action: Action? = nul
 @Composable
 fun SignedOut(c: WColors) {
     Column(GlanceModifier.fillMaxSize().clickable(openApp), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Sign in to Brain", style = TextStyle(color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold))
-        Text("Open the app to sign in.", style = TextStyle(color = c.muted, fontSize = 12.sp), modifier = GlanceModifier.padding(top = 2.dp))
+        Text("Sign in to Brain", style = TextStyle(color = c.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+        Text("Open the app to sign in.", style = TextStyle(color = c.muted, fontSize = 15.sp), modifier = GlanceModifier.padding(top = 2.dp))
     }
 }
 

@@ -1,7 +1,11 @@
 package com.corelearnly.brain.auth
 
 import android.content.Intent
+import com.corelearnly.brain.core.Refresh
 import com.corelearnly.brain.core.TokenSource
+import io.github.jan.supabase.auth.exception.AuthRestException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.ExternalAuthAction
@@ -72,12 +76,35 @@ class AuthManager(url: String, key: String, private val scope: CoroutineScope) :
         supabase?.handleDeeplinks(intent)
     }
 
-    override suspend fun token(): String? = supabase?.auth?.currentAccessTokenOrNull()
-
-    override suspend fun refresh(): String? {
+    /** Waits for the saved session to load first, so a cold start never sends a request without one. */
+    override suspend fun token(): String? {
         val sb = supabase ?: return null
-        sb.auth.refreshCurrentSession()
+        runCatching { sb.auth.awaitInitialization() }
         return sb.auth.currentAccessTokenOrNull()
+    }
+
+    private val refreshing = Mutex()
+
+    /**
+     * One refresh at a time. Supabase rotates refresh tokens, so two refreshes
+     * racing would spend the same one twice and end the session. A request
+     * whose token was already replaced just retries with the new one.
+     */
+    override suspend fun refresh(failed: String): Refresh = refreshing.withLock {
+        val sb = supabase ?: return Refresh.Gone
+        runCatching { sb.auth.awaitInitialization() }
+        sb.auth.currentAccessTokenOrNull()?.let { if (it != failed) return Refresh.Fresh(it) }
+        if (sb.auth.currentSessionOrNull() == null) return Refresh.Gone
+        try {
+            sb.auth.refreshCurrentSession()
+            sb.auth.currentAccessTokenOrNull()?.let { Refresh.Fresh(it) } ?: Refresh.Unavailable
+        } catch (e: AuthRestException) {
+            // Supabase refused the refresh token: the session really is over.
+            Refresh.Gone
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Refresh.Unavailable
+        }
     }
 
     override fun unauthorized() {
